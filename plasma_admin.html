@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Plasma Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --a:#1a56db;--a2:#0ea5e9;--al:#e8f0fe;
+  --gold:#d97706;--gl:#fef3c7;
+  --d:#ef4444;--dl:#fee2e2;--s:#22c55e;--sl:#dcfce7;
+  --tp:#111827;--ts:#4b5563;--tm:#9ca3af;
+  --bg:#f0f4ff;--br:#e5e7eb;--r:12px;--sw:230px;
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--tp);line-height:1.6;display:flex;min-height:100vh;overflow-x:hidden;}
+
+#login{position:fixed;inset:0;z-index:999;background:linear-gradient(135deg,#e8f0fe,#f0f4ff);display:flex;align-items:center;justify-content:center;}
+.lbox{background:#fff;border-radius:18px;padding:2.2rem;width:330px;max-width:92%;text-align:center;box-shadow:0 16px 50px rgba(26,86,219,.13);}
+.llogo{font-family:'Playfair Display',serif;font-size:24px;color:var(--a);margin-bottom:.2rem;}
+.lsub{font-size:11px;color:var(--tm);margin-bottom:1.6rem;letter-spacing:1px;}
+.lbox input{width:100%;padding:11px 13px;margin-bottom:.65rem;border:1.5px solid var(--br);border-radius:9px;font-size:14px;font-family:inherit;outline:none;transition:border .2s;-webkit-appearance:none;}
+.lbox input:focus{border-color:var(--a);}
+.lbtn{width:100%;background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;border:none;padding:12px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+.lerr{color:var(--d);font-size:12px;margin-top:.5rem;display:none;}
+
+.sb{width:var(--sw);min-height:100vh;background:linear-gradient(180deg,#0f172a,#1e293b);padding:1.1rem 0;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;transition:transform .28s;}
+.sb-logo{padding:.1rem 1.1rem 1.1rem;border-bottom:1px solid rgba(255,255,255,.07);}
+.sb-logo-t{font-family:'Playfair Display',serif;font-size:17px;color:#fff;}
+.sb-logo-s{font-size:10px;color:#475569;letter-spacing:1.5px;}
+.nav-items{padding:.6rem 0;flex:1;overflow-y:auto;}
+.ni{display:flex;align-items:center;gap:8px;padding:9px 1.1rem;color:#94a3b8;font-size:13px;font-weight:500;cursor:pointer;transition:all .18s;border-left:3px solid transparent;user-select:none;}
+.ni:hover{background:rgba(255,255,255,.05);color:#fff;}
+.ni.active{background:rgba(26,86,219,.18);color:#fff;border-left-color:var(--a);}
+.ni-i{font-size:14px;width:17px;text-align:center;}
+.sb-foot{padding:.8rem 1.1rem;border-top:1px solid rgba(255,255,255,.07);}
+.lgout{width:100%;background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.18);padding:8px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
+
+.mob-bar{display:none;position:fixed;top:0;left:0;right:0;height:50px;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);z-index:49;border-bottom:1px solid var(--br);align-items:center;gap:10px;padding:0 1rem;}
+.mob-bar .ml{font-family:'Playfair Display',serif;font-size:15px;color:var(--a);}
+.hbg{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:5px;}
+.hbg span{display:block;width:20px;height:2px;background:var(--tp);border-radius:2px;transition:all .26s;}
+.hbg.open span:nth-child(1){transform:rotate(45deg) translate(4px,4px);}.hbg.open span:nth-child(2){opacity:0;}.hbg.open span:nth-child(3){transform:rotate(-45deg) translate(4px,-4px);}
+.sb-ov{display:none;position:fixed;inset:0;z-index:48;background:rgba(0,0,0,.4);}
+@media(max-width:680px){
+  .mob-bar{display:flex;}
+  .sb{transform:translateX(-100%);}
+  .sb.open{transform:translateX(0);}
+  .sb-ov.open{display:block;}
+  .main{margin-left:0!important;padding-top:3.8rem!important;}
+}
+
+.main{margin-left:var(--sw);flex:1;padding:1.6rem;max-width:calc(100vw - var(--sw));min-width:0;}
+.page{display:none;}.page.active{display:block;}
+.ph{margin-bottom:1.6rem;}
+.ptit{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--tp);}
+.psub{font-size:12px;color:var(--tm);margin-top:2px;}
+
+.card{background:#fff;border-radius:var(--r);padding:1.3rem;box-shadow:0 2px 13px rgba(26,86,219,.07);margin-bottom:1.3rem;}
+.ctit{font-size:13px;font-weight:700;color:var(--tp);margin-bottom:.9rem;display:flex;align-items:center;gap:6px;}
+.sok{background:#dcfce7;border:1px solid #86efac;border-radius:8px;padding:.5rem 1rem;font-size:12px;color:#14532d;margin-bottom:.5rem;}
+.swarn{background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:.5rem 1rem;font-size:12px;color:#92400e;margin-bottom:.5rem;}
+
+.fg{margin-bottom:.8rem;}
+.fg label{display:block;font-size:11px;font-weight:600;color:var(--ts);margin-bottom:3px;}
+.fg input,.fg select,.fg textarea{width:100%;padding:10px 12px;font-size:14px;border:1.5px solid var(--br);border-radius:9px;font-family:inherit;color:var(--tp);background:#fafcff;outline:none;transition:all .2s;-webkit-appearance:none;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--a);background:#fff;}
+.fg textarea{height:72px;resize:none;}
+.frow{display:grid;grid-template-columns:1fr;}
+@media(min-width:460px){.frow{grid-template-columns:1fr 1fr;gap:10px;}}
+
+.btn{padding:9px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .2s;display:inline-flex;align-items:center;gap:5px;}
+.bp{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;}
+.bd{background:var(--dl);color:var(--d);}
+.bd:hover{background:var(--d);color:#fff;}
+.bs2{background:var(--sl);color:#15803d;}
+.bsm{padding:6px 12px;font-size:12px;}
+
+.up-area{border:2px dashed var(--br);border-radius:10px;padding:1.3rem;text-align:center;cursor:pointer;transition:all .2s;background:#fafcff;position:relative;overflow:hidden;}
+.up-area:hover{border-color:var(--a);background:var(--al);}
+.up-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.up-icon{font-size:2rem;margin-bottom:.35rem;}
+.up-txt{font-size:12px;color:var(--ts);}
+.up-hint{font-size:10px;color:var(--tm);margin-top:2px;}
+.up-circle{width:68px;height:68px;border-radius:50%;object-fit:cover;margin:0 auto .4rem;display:block;border:3px solid var(--al);}
+.up-rect{width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:.4rem;}
+.uploading{display:none;align-items:center;gap:7px;font-size:12px;color:var(--a);justify-content:center;margin-top:.4rem;}
+.spin{width:15px;height:15px;border:2px solid var(--al);border-top-color:var(--a);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl th{padding:8px 11px;text-align:left;font-size:10px;font-weight:700;color:var(--tm);letter-spacing:.8px;border-bottom:2px solid var(--br);background:#fafcff;}
+.tbl td{padding:10px 11px;border-bottom:1px solid var(--br);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:#f8faff;}
+.av{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--al);}
+.avp{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;}
+.badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.bg{background:var(--gl);color:var(--gold);}
+.bb{background:var(--al);color:var(--a);}
+
+.gag{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+@media(max-width:480px){.gag{grid-template-columns:repeat(2,1fr);}}
+.gai{border-radius:9px;overflow:hidden;position:relative;box-shadow:0 2px 9px rgba(0,0,0,.07);}
+.gai-img{width:100%;height:100px;object-fit:cover;display:block;}
+.gai-ph{width:100%;height:100px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;flex-direction:column;gap:2px;}
+.gai-lbl{font-size:9px;font-weight:700;color:var(--a);}
+.gai-ov{position:absolute;top:4px;right:4px;}
+.ibtn{width:24px;height:24px;border-radius:5px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;background:rgba(239,68,68,.85);color:#fff;}
+
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.3rem;}
+@media(min-width:580px){.dg{grid-template-columns:repeat(4,1fr);}}
+.dstat{padding:1rem;text-align:center;}
+.dico{font-size:1.5rem;margin-bottom:3px;}
+.dnum{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--a);font-weight:700;}
+.dlbl{font-size:10px;color:var(--tm);margin-top:1px;}
+
+.sws{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;}
+.sw{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .18s;}
+.sw.sel{border-color:#000;transform:scale(1.2);}
+
+.toast{position:fixed;bottom:1.3rem;left:50%;transform:translateX(-50%) translateY(12px);background:#111;color:#fff;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transition:all .26s;z-index:9999;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.tok{background:#16a34a;}.terr{background:var(--d);}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="lbox">
+    <div class="llogo">⚡ Plasma</div>
+    <div class="lsub">ADMIN PANEL</div>
+    <input type="text" id="lu" placeholder="Username" autocomplete="off">
+    <input type="password" id="lp" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="lbtn" onclick="doLogin()">Login →</button>
+    <div class="lerr" id="lerr">❌ Wrong username or password</div>
+    <p style="font-size:11px;color:#cbd5e1;margin-top:.8rem;">Default: admin / plasma123</p>
+  </div>
+</div>
+
+<div class="mob-bar">
+  <button class="hbg" id="hbg" onclick="toggleSB()"><span></span><span></span><span></span></button>
+  <span class="ml">⚡ Plasma Admin</span>
+</div>
+<div class="sb-ov" id="sbov" onclick="closeSB()"></div>
+
+<div class="sb" id="sb">
+  <div class="sb-logo"><div class="sb-logo-t">⚡ Plasma</div><div class="sb-logo-s">ADMIN PANEL</div></div>
+  <div class="nav-items">
+    <div class="ni active" onclick="go('dash',this)"><span class="ni-i">📊</span> Dashboard</div>
+    <div class="ni" onclick="go('toppers',this)"><span class="ni-i">🏆</span> Toppers</div>
+    <div class="ni" onclick="go('gallery',this)"><span class="ni-i">🖼️</span> Gallery</div>
+    <div class="ni" onclick="go('fees',this)"><span class="ni-i">💰</span> Fee Structure</div>
+    <div class="ni" onclick="go('contact',this)"><span class="ni-i">📞</span> Contact Info</div>
+    <div class="ni" onclick="go('enq',this)"><span class="ni-i">📋</span> Enquiries</div>
+    <div class="ni" onclick="go('settings',this)"><span class="ni-i">⚙️</span> Settings</div>
+  </div>
+  <div class="sb-foot"><button class="lgout" onclick="doLogout()">🚪 Logout</button></div>
+</div>
+
+<div class="main">
+
+  <div class="page active" id="pg-dash">
+    <div class="ph"><div class="ptit">Dashboard</div><div class="psub">Welcome back!</div></div>
+    <div class="dg">
+      <div class="card dstat"><div class="dico">🏆</div><div class="dnum" id="d-t">–</div><div class="dlbl">Toppers</div></div>
+      <div class="card dstat"><div class="dico">🖼️</div><div class="dnum" id="d-g">–</div><div class="dlbl">Gallery</div></div>
+      <div class="card dstat"><div class="dico">💰</div><div class="dnum" id="d-f">–</div><div class="dlbl">Fee Plans</div></div>
+      <div class="card dstat"><div class="dico">📋</div><div class="dnum" id="d-e">–</div><div class="dlbl">Enquiries</div></div>
+    </div>
+    <div class="card"><div class="ctit">🔥 Connection Status</div><div id="fb-status">Connecting...</div></div>
+    <div class="card">
+      <div class="ctit">🔗 Quick Actions</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn bp" onclick="go('toppers',document.querySelectorAll('.ni')[1])">➕ Topper</button>
+        <button class="btn bp" onclick="go('gallery',document.querySelectorAll('.ni')[2])">📷 Photo</button>
+        <button class="btn bp" onclick="go('fees',document.querySelectorAll('.ni')[3])">💰 Fees</button>
+        <button class="btn bp" onclick="go('contact',document.querySelectorAll('.ni')[4])">📞 Contact</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="pg-toppers">
+    <div class="ph"><div class="ptit">Manage Toppers</div><div class="psub">Saved to Firebase Realtime Database</div></div>
+    <div class="card">
+      <div class="ctit">➕ Add Topper</div>
+      <div class="frow">
+        <div class="fg"><label>Student Name *</label><input type="text" id="tn" placeholder="e.g. Rohit Sharma"></div>
+        <div class="fg"><label>Class & Stream *</label><input type="text" id="tc" placeholder="e.g. Class 12 • PCM"></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label>Score *</label><input type="text" id="tsc" placeholder="e.g. 96.4% or NEET 680"></div>
+        <div class="fg"><label>Badge *</label><input type="text" id="tb" placeholder="e.g. Board Topper"></div>
+      </div>
+      <div class="fg"><label>Avatar Color</label>
+        <div class="sws" id="sws">
+          <div class="sw sel" style="background:#1a56db" data-c="#1a56db" onclick="pc(this)"></div>
+          <div class="sw" style="background:#059669" data-c="#059669" onclick="pc(this)"></div>
+          <div class="sw" style="background:#d97706" data-c="#d97706" onclick="pc(this)"></div>
+          <div class="sw" style="background:#7c3aed" data-c="#7c3aed" onclick="pc(this)"></div>
+          <div class="sw" style="background:#dc2626" data-c="#dc2626" onclick="pc(this)"></div>
+          <div class="sw" style="background:#0891b2" data-c="#0891b2" onclick="pc(this)"></div>
+          <div class="sw" style="background:#be185d" data-c="#be185d" onclick="pc(this)"></div>
+          <div class="sw" style="background:#065f46" data-c="#065f46" onclick="pc(this)"></div>
+        </div>
+      </div>
+      <div class="fg"><label>Photo (Cloudinary se upload karo)</label>
+        <div class="up-area"><input type="file" accept="image/*" onchange="upTopper(this)">
+          <div id="top-prev"><div class="up-icon">👤</div><div class="up-txt">Click to upload</div><div class="up-hint">JPG/PNG → Cloudinary</div></div>
+        </div>
+        <div class="uploading" id="top-spin"><div class="spin"></div> Uploading...</div>
+      </div>
+      <button class="btn bp" onclick="addTopper()">➕ Add Topper</button>
+    </div>
+    <div class="card">
+      <div class="ctit">🏆 Toppers (<span id="t-cnt">0</span>)</div>
+      <div style="overflow-x:auto;">
+        <table class="tbl"><thead><tr><th>Photo</th><th>Name</th><th>Class</th><th>Score</th><th>Badge</th><th>Del</th></tr></thead>
+        <tbody id="t-body"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="pg-gallery">
+    <div class="ph"><div class="ptit">Gallery</div><div class="psub">Photos → Cloudinary | Data → Firebase</div></div>
+    <div class="card">
+      <div class="ctit">📷 Upload Photo</div>
+      <div class="frow">
+        <div class="fg"><label>Caption *</label><input type="text" id="gc" placeholder="e.g. Our Classroom"></div>
+        <div class="fg"><label>Emoji</label><input type="text" id="ge" placeholder="🏫" maxlength="2" value="🏫"></div>
+      </div>
+      <div class="fg"><label>Photo → Cloudinary</label>
+        <div class="up-area"><input type="file" accept="image/*" onchange="upGallery(this)">
+          <div id="gal-prev"><div class="up-icon">🖼️</div><div class="up-txt">Click to upload</div><div class="up-hint">JPG/PNG → Cloudinary</div></div>
+        </div>
+        <div class="uploading" id="gal-spin"><div class="spin"></div> Uploading...</div>
+      </div>
+      <button class="btn bp" onclick="addGallery()">➕ Add Photo</button>
+    </div>
+    <div class="card">
+      <div class="ctit">🖼️ Gallery (<span id="g-cnt">0</span>)</div>
+      <div class="gag" id="g-grid"></div>
+      <div id="g-empty" style="display:none;text-align:center;padding:1.5rem;color:var(--tm);font-size:13px;">No photos yet.</div>
+    </div>
+  </div>
+
+  <div class="page" id="pg-fees">
+    <div class="ph"><div class="ptit">Fee Structure</div><div class="psub">Changes save instantly to Firebase</div></div>
+    <div id="fees-list"></div>
+    <div class="card">
+      <div class="ctit">➕ Add Fee Plan</div>
+      <div class="frow">
+        <div class="fg"><label>Label</label><input type="text" id="fl" placeholder="FOUNDATION"></div>
+        <div class="fg"><label>Class</label><input type="text" id="fcl" placeholder="Class 9 & 10"></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label>Amount</label><input type="text" id="fa" placeholder="₹1,500"></div>
+        <div class="fg"><label>Period</label><input type="text" id="fp" value="per month"></div>
+      </div>
+      <div class="fg"><label>Includes (one per line)</label><textarea id="fi" placeholder="Science + Maths&#10;Weekly Tests"></textarea></div>
+      <div class="fg"><label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="ff"> Mark as Featured</label></div>
+      <button class="btn bp" onclick="addFee()">➕ Add Plan</button>
+    </div>
+  </div>
+
+  <div class="page" id="pg-contact">
+    <div class="ph"><div class="ptit">Contact Info</div><div class="psub">Updates live on website</div></div>
+    <div class="card">
+      <div class="fg"><label>Full Address</label><textarea id="ca"></textarea></div>
+      <div class="frow">
+        <div class="fg"><label>Phone / WhatsApp</label><input type="text" id="cph"></div>
+        <div class="fg"><label>Email</label><input type="email" id="cem"></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label>Google Maps Link</label><input type="text" id="cmap"></div>
+        <div class="fg"><label>WhatsApp Number (with country code)</label><input type="text" id="cwa" placeholder="919314005529"></div>
+      </div>
+      <button class="btn bp" onclick="saveContact()">💾 Save Contact</button>
+    </div>
+  </div>
+
+  <div class="page" id="pg-enq">
+    <div class="ph"><div class="ptit">Enquiries</div><div class="psub">From website form — stored in Firebase</div></div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.9rem;flex-wrap:wrap;gap:.5rem;">
+        <div class="ctit" style="margin:0;">📋 Enquiries (<span id="e-cnt">0</span>)</div>
+        <button class="btn bd bsm" onclick="clearEnq()">🗑️ Clear All</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="tbl"><thead><tr><th>Date</th><th>Student</th><th>Phone</th><th>Class</th><th>Board</th><th>Question</th></tr></thead>
+        <tbody id="e-body"></tbody></table>
+      </div>
+      <div id="e-empty" style="display:none;text-align:center;padding:1.5rem;color:var(--tm);font-size:13px;">No enquiries yet.</div>
+    </div>
+  </div>
+
+  <div class="page" id="pg-settings">
+    <div class="ph"><div class="ptit">Settings</div><div class="psub">Cloudinary keys & password</div></div>
+    <div class="card">
+      <div class="ctit">☁️ Cloudinary Config</div>
+      <p style="font-size:12px;color:var(--ts);margin-bottom:.9rem;line-height:1.6;">
+        1. cloudinary.com pe login karo<br>
+        2. Dashboard se <strong>Cloud Name</strong> copy karo: <strong style="color:var(--a);">db56k9ekw</strong><br>
+        3. Settings → Upload → Preset name: <strong>plasma_upload</strong> → Unsigned → Save
+      </p>
+      <div class="frow">
+        <div class="fg"><label>Cloud Name</label><input type="text" id="cld-name" placeholder="db56k9ekw"></div>
+        <div class="fg"><label>Upload Preset</label><input type="text" id="cld-preset" placeholder="plasma_upload"></div>
+      </div>
+      <button class="btn bp" onclick="saveCLD()">💾 Save Cloudinary</button>
+      <div id="cld-ok" style="display:none;margin-top:.5rem;" class="sok">✅ Cloudinary saved!</div>
+    </div>
+    <div class="card">
+      <div class="ctit">🔐 Change Password</div>
+      <div class="frow">
+        <div class="fg"><label>New Username</label><input type="text" id="su" placeholder="admin"></div>
+        <div class="fg"><label>New Password</label><input type="password" id="sp"></div>
+      </div>
+      <button class="btn bp" onclick="saveCreds()">💾 Save</button>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── FIREBASE CONFIG ──
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyC1FFud3n3uYf0rk-9-2NE2Ymp3E1iLuX8",
+  authDomain:        "plasma-coaching.firebaseapp.com",
+  databaseURL:       "https://plasma-coaching-default-rtdb.firebaseio.com",
+  projectId:         "plasma-coaching",
+  storageBucket:     "plasma-coaching.firebasestorage.app",
+  messagingSenderId: "800851510549",
+  appId:             "1:800851510549:web:d0bd0dac7bd09fdfef551c"
+};
+
+let db = null;
+let selColor = '#1a56db';
+let topperPhotoUrl = '';
+let galleryPhotoUrl = '';
+
+// ── AUTH ──
+const DC={u:'admin',p:'plasma123'};
+function getCreds(){try{return JSON.parse(localStorage.getItem('p_creds'))||DC;}catch{return DC;}}
+function doLogin(){
+  const u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value.trim(),c=getCreds();
+  if(u===c.u&&p===c.p){document.getElementById('login').style.display='none';initAdmin();}
+  else document.getElementById('lerr').style.display='block';
+}
+function doLogout(){document.getElementById('login').style.display='flex';}
+function saveCreds(){
+  const u=document.getElementById('su').value.trim(),p=document.getElementById('sp').value.trim();
+  if(!u||!p){toast('Enter both fields','terr');return;}
+  localStorage.setItem('p_creds',JSON.stringify({u,p}));toast('Password saved!','tok');
+}
+
+// ── SIDEBAR ──
+function toggleSB(){document.getElementById('sb').classList.toggle('open');document.getElementById('hbg').classList.toggle('open');document.getElementById('sbov').classList.toggle('open');}
+function closeSB(){document.getElementById('sb').classList.remove('open');document.getElementById('hbg').classList.remove('open');document.getElementById('sbov').classList.remove('open');}
+
+// ── FIREBASE INIT ──
+function initAdmin() {
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+    document.getElementById('fb-status').innerHTML = `<div class="sok">✅ Firebase Realtime Database connected! Data syncs across all devices in real-time.</div>`;
+    renderDash();
+  } catch(e) {
+    document.getElementById('fb-status').innerHTML = `<div class="swarn">⚠️ Firebase connection error: ${e.message}</div>`;
+  }
+}
+
+// ── CLOUDINARY ──
+function getCLD(){try{return JSON.parse(localStorage.getItem('p_cld'))||{};}catch{return{};}}
+function saveCLD(){
+  const name=document.getElementById('cld-name').value.trim();
+  const preset=document.getElementById('cld-preset').value.trim();
+  if(!name||!preset){toast('Both fields required','terr');return;}
+  localStorage.setItem('p_cld',JSON.stringify({name,preset}));
+  document.getElementById('cld-ok').style.display='block';
+  toast('Cloudinary saved!','tok');
+}
+function loadCLDFields(){const c=getCLD();if(c.name)document.getElementById('cld-name').value=c.name;if(c.preset)document.getElementById('cld-preset').value=c.preset;}
+
+async function uploadCLD(file) {
+  const c=getCLD();
+  if(!c.name||!c.preset){toast('Setup Cloudinary in Settings!','terr');return null;}
+  const fd=new FormData();
+  fd.append('file',file);fd.append('upload_preset',c.preset);fd.append('folder','plasma_coaching');
+  try{
+    const res=await fetch(`https://api.cloudinary.com/v1_1/${c.name}/image/upload`,{method:'POST',body:fd});
+    const data=await res.json();
+    if(data.secure_url)return data.secure_url;
+    toast('Upload failed','terr');return null;
+  }catch{toast('Upload error','terr');return null;}
+}
+
+async function upTopper(input){
+  const file=input.files[0];if(!file)return;
+  if(file.size>5242880){toast('Max 5MB','terr');return;}
+  document.getElementById('top-spin').style.display='flex';
+  const url=await uploadCLD(file);
+  document.getElementById('top-spin').style.display='none';
+  if(url){topperPhotoUrl=url;document.getElementById('top-prev').innerHTML=`<img src="${url}" class="up-circle"><div style="font-size:11px;color:#16a34a;">✓ Uploaded!</div>`;toast('Photo uploaded!','tok');}
+}
+
+async function upGallery(input){
+  const file=input.files[0];if(!file)return;
+  if(file.size>5242880){toast('Max 5MB','terr');return;}
+  document.getElementById('gal-spin').style.display='flex';
+  const url=await uploadCLD(file);
+  document.getElementById('gal-spin').style.display='none';
+  if(url){galleryPhotoUrl=url;document.getElementById('gal-prev').innerHTML=`<img src="${url}" class="up-rect"><div style="font-size:11px;color:#16a34a;">✓ Uploaded!</div>`;toast('Photo uploaded!','tok');}
+}
+
+// ── PAGE NAV ──
+function go(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  document.getElementById('pg-'+id).classList.add('active');
+  if(el)el.classList.add('active');
+  closeSB();
+  const map={dash:renderDash,toppers:renderToppers,gallery:renderGallery,fees:renderFees,contact:loadContact,enq:renderEnq,settings:loadCLDFields};
+  if(map[id])map[id]();
+}
+
+// ── COLOR PICKER ──
+function pc(el){document.querySelectorAll('.sw').forEach(s=>s.classList.remove('sel'));el.classList.add('sel');selColor=el.dataset.c;}
+
+// ── TOPPERS ──
+function addTopper(){
+  if(!db){toast('Firebase not connected','terr');return;}
+  const n=document.getElementById('tn').value.trim(),c=document.getElementById('tc').value.trim();
+  const s=document.getElementById('tsc').value.trim(),b=document.getElementById('tb').value.trim();
+  if(!n||!c||!s||!b){toast('Fill all fields','terr');return;}
+  db.ref('toppers').push({name:n,cls:c,score:s,badge:b,color:selColor,photo:topperPhotoUrl,order:Date.now()})
+    .then(()=>{
+      ['tn','tc','tsc','tb'].forEach(x=>document.getElementById(x).value='');
+      topperPhotoUrl='';
+      document.getElementById('top-prev').innerHTML=`<div class="up-icon">👤</div><div class="up-txt">Click to upload</div><div class="up-hint">JPG/PNG → Cloudinary</div>`;
+      toast('Topper added!','tok');renderToppers();
+    }).catch(e=>toast('Error: '+e.message,'terr'));
+}
+
+function renderToppers(){
+  if(!db)return;
+  db.ref('toppers').orderByChild('order').once('value').then(snap=>{
+    const arr=[];snap.forEach(c=>arr.push({id:c.key,...c.val()}));
+    document.getElementById('t-cnt').textContent=arr.length;
+    document.getElementById('t-body').innerHTML=arr.map(t=>`
+      <tr>
+        <td>${t.photo?`<img src="${t.photo}" class="av">`:`<div class="avp" style="background:${t.color||'#1a56db'}">${(t.name||'?')[0]}</div>`}</td>
+        <td><strong>${t.name}</strong></td><td>${t.cls}</td>
+        <td><strong style="color:var(--a)">${t.score}</strong></td>
+        <td><span class="badge bg">${t.badge}</span></td>
+        <td><button class="btn bd bsm" onclick="delItem('toppers','${t.id}')">🗑️</button></td>
+      </tr>`).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--tm);padding:1.2rem;">No toppers yet</td></tr>`;
+  });
+}
+
+// ── GALLERY ──
+function addGallery(){
+  if(!db){toast('Firebase not connected','terr');return;}
+  const cap=document.getElementById('gc').value.trim(),emoji=document.getElementById('ge').value.trim()||'🏫';
+  if(!cap){toast('Enter caption','terr');return;}
+  const bgs=['#e8f0fe','#fef3c7','#dcfce7','#fce7f3','#ede9fe'];
+  db.ref('gallery').once('value').then(snap=>{
+    const count=snap.numChildren();
+    return db.ref('gallery').push({caption:cap,emoji,bg:bgs[count%bgs.length],src:galleryPhotoUrl,order:Date.now()});
+  }).then(()=>{
+    document.getElementById('gc').value='';document.getElementById('ge').value='🏫';
+    galleryPhotoUrl='';
+    document.getElementById('gal-prev').innerHTML=`<div class="up-icon">🖼️</div><div class="up-txt">Click to upload</div><div class="up-hint">JPG/PNG → Cloudinary</div>`;
+    toast('Photo added!','tok');renderGallery();
+  }).catch(e=>toast('Error: '+e.message,'terr'));
+}
+
+function renderGallery(){
+  if(!db)return;
+  db.ref('gallery').orderByChild('order').once('value').then(snap=>{
+    const arr=[];snap.forEach(c=>arr.push({id:c.key,...c.val()}));
+    document.getElementById('g-cnt').textContent=arr.length;
+    const grid=document.getElementById('g-grid');const empty=document.getElementById('g-empty');
+    if(!arr.length){grid.innerHTML='';empty.style.display='block';return;}
+    empty.style.display='none';
+    grid.innerHTML=arr.map(g=>`
+      <div class="gai">
+        ${g.src?`<img src="${g.src}" class="gai-img">`:`<div class="gai-ph" style="background:${g.bg||'#e8f0fe'}">${g.emoji||'🏫'}<span class="gai-lbl">${g.caption||''}</span></div>`}
+        <div class="gai-ov"><button class="ibtn" onclick="delItem('gallery','${g.id}')">🗑️</button></div>
+      </div>`).join('');
+  });
+}
+
+// ── FEES ──
+function renderFees(){
+  if(!db)return;
+  db.ref('fees').orderByChild('order').once('value').then(snap=>{
+    const arr=[];snap.forEach(c=>arr.push({id:c.key,...c.val()}));
+    if(!arr.length){
+      // Load defaults into Firebase
+      const defaults=[
+        {label:'FOUNDATION',cls:'Class 9 & 10',amount:'₹1,500',period:'per month',includes:['Science + Maths','Weekly Tests','Study Material'],featured:false,order:1},
+        {label:'BOARD PREP',cls:'Class 11 & 12',amount:'₹2,000',period:'per month',includes:['PCM / PCB','Doubt Sessions','Mock Tests'],featured:true,order:2},
+        {label:'MEDICAL',cls:'NEET Batch',amount:'₹2,500',period:'per month',includes:['Physics, Chem, Bio','NEET Tests','PYQs'],featured:false,order:3},
+        {label:'ENGINEERING',cls:'JEE Batch',amount:'₹2,500',period:'per month',includes:['Physics, Chem, Maths','JEE Tests','Concept Sessions'],featured:false,order:4}
+      ];
+      defaults.forEach(f=>db.ref('fees').push(f));
+      setTimeout(renderFees,1000);return;
+    }
+    document.getElementById('fees-list').innerHTML=arr.map(f=>`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;flex-wrap:wrap;gap:.4rem;">
+          <div class="ctit" style="margin:0;">${f.featured?'⭐ ':''} ${f.label} — ${f.cls}</div>
+          <button class="btn bd bsm" onclick="delItem('fees','${f.id}')">🗑️</button>
+        </div>
+        <div class="frow">
+          <div class="fg"><label>Amount</label><input value="${f.amount||''}" onchange="updateFee('${f.id}','amount',this.value)"></div>
+          <div class="fg"><label>Period</label><input value="${f.period||''}" onchange="updateFee('${f.id}','period',this.value)"></div>
+        </div>
+        <div class="fg"><label>Includes (one per line)</label>
+          <textarea onchange="updateFee('${f.id}','includes',this.value)">${(f.includes||[]).join('\n')}</textarea>
+        </div>
+        <button class="btn bs2 bsm" onclick="toast('Changes auto-saved!','tok')">✓ Auto-saved to Firebase</button>
+      </div>`).join('');
+  });
+}
+
+function updateFee(id,field,val){
+  if(!db)return;
+  const update={};
+  if(field==='includes') update.includes=val.split('\n').map(s=>s.trim()).filter(Boolean);
+  else update[field]=val;
+  db.ref('fees/'+id).update(update).catch(e=>toast('Save error','terr'));
+}
+
+function addFee(){
+  if(!db){toast('Firebase not connected','terr');return;}
+  const l=document.getElementById('fl').value.trim(),c=document.getElementById('fcl').value.trim(),a=document.getElementById('fa').value.trim();
+  if(!l||!c||!a){toast('Fill label, class and amount','terr');return;}
+  db.ref('fees').push({label:l,cls:c,amount:a,period:document.getElementById('fp').value||'per month',includes:document.getElementById('fi').value.split('\n').map(s=>s.trim()).filter(Boolean),featured:document.getElementById('ff').checked,order:Date.now()})
+    .then(()=>{['fl','fcl','fa','fi'].forEach(x=>document.getElementById(x).value='');document.getElementById('fp').value='per month';document.getElementById('ff').checked=false;renderFees();toast('Fee plan added!','tok');})
+    .catch(e=>toast('Error: '+e.message,'terr'));
+}
+
+// ── CONTACT ──
+function loadContact(){
+  if(!db)return;
+  db.ref('contact').once('value').then(snap=>{
+    const c=snap.val()||{};
+    document.getElementById('ca').value=c.address||'28, Suraj Nagar East, Civil Lines, Jaipur 302006';
+    document.getElementById('cph').value=c.phone||'+91 93140 05529';
+    document.getElementById('cem').value=c.email||'info@plasmacoaching.in';
+    document.getElementById('cmap').value=c.maps||'https://maps.app.goo.gl/2KJgLA1j5i4AkViDA';
+    document.getElementById('cwa').value=c.wa||'919314005529';
+  });
+}
+function saveContact(){
+  if(!db){toast('Firebase not connected','terr');return;}
+  db.ref('contact').set({
+    address:document.getElementById('ca').value.trim(),
+    phone:document.getElementById('cph').value.trim(),
+    email:document.getElementById('cem').value.trim(),
+    maps:document.getElementById('cmap').value.trim(),
+    wa:document.getElementById('cwa').value.trim()
+  }).then(()=>toast('Contact saved!','tok')).catch(e=>toast('Error: '+e.message,'terr'));
+}
+
+// ── ENQUIRIES ──
+function renderEnq(){
+  if(!db)return;
+  db.ref('enquiries').orderByChild('date').once('value').then(snap=>{
+    const arr=[];snap.forEach(c=>arr.push({id:c.key,...c.val()}));
+    arr.reverse();
+    document.getElementById('e-cnt').textContent=arr.length;
+    const tb=document.getElementById('e-body');const em=document.getElementById('e-empty');
+    if(!arr.length){tb.innerHTML='';em.style.display='block';return;}
+    em.style.display='none';
+    tb.innerHTML=arr.map(e=>`<tr>
+      <td style="white-space:nowrap;font-size:11px;color:var(--tm)">${e.date||'-'}</td>
+      <td><strong>${e.fname||'-'}</strong><br><span style="font-size:11px;color:var(--tm)">${e.pname||''}</span></td>
+      <td><a href="tel:${e.phone}" style="color:var(--a)">${e.phone||'-'}</a></td>
+      <td><span class="badge bb">${e.cls||'-'}</span></td>
+      <td>${e.board||'-'}</td>
+      <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.msg||'-'}</td>
+    </tr>`).join('');
+  });
+}
+function clearEnq(){
+  if(!confirm('Clear all enquiries?'))return;
+  if(!db){toast('Firebase not connected','terr');return;}
+  db.ref('enquiries').remove().then(()=>{renderEnq();toast('Cleared','tok');}).catch(e=>toast('Error','terr'));
+}
+
+// ── DELETE ──
+function delItem(path,id){
+  if(!confirm('Delete?'))return;
+  if(!db){toast('Firebase not connected','terr');return;}
+  db.ref(path+'/'+id).remove()
+    .then(()=>{toast('Deleted','tok');if(path==='toppers')renderToppers();else if(path==='gallery')renderGallery();else if(path==='fees')renderFees();})
+    .catch(e=>toast('Error: '+e.message,'terr'));
+}
+
+// ── DASHBOARD ──
+function renderDash(){
+  if(!db)return;
+  ['toppers','gallery','fees','enquiries'].forEach((p,i)=>{
+    db.ref(p).once('value').then(s=>{
+      const ids=['d-t','d-g','d-f','d-e'];
+      document.getElementById(ids[i]).textContent=s.numChildren();
+    });
+  });
+}
+
+// ── TOAST ──
+function toast(msg,cls){
+  const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+(cls||'');
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
